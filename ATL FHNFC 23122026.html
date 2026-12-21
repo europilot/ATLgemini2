@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATL F-HNFC</title>
+  <style>
+    @page { size: A4 landscape; margin: 6mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; padding: 12px; background: #eee; font-family: Arial, Helvetica, sans-serif; }
+
+    /* Barre d'outils discrète (masquée à l'impression) */
+    .toolbar {
+      max-width: 285mm;
+      margin: 0 auto 10px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #222;
+    }
+    .toolbar button {
+      background: #111;
+      color: #fff;
+      border: 1px solid #000;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .toolbar button:hover { background: #333; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 4px; background: #ddd; padding: 3px; border-radius: 6px; border: 1px solid #bbb; }
+    .tab-btn {
+      background: transparent !important;
+      color: #222 !important;
+      border: 0 !important;
+      padding: 5px 12px !important;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #111 !important; color: #fff !important; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .btn-save { background: #0f766e !important; border-color: #0f766e !important; }
+    .btn-save:hover { background: #115e59 !important; }
+    .archive-container { max-width: 285mm; margin: 0 auto; }
+    .archive-empty {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 28px;
+      text-align: center;
+      color: #475569;
+      font-size: 13px;
+    }
+    .archive-card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .archive-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12px;
+    }
+    .archive-meta { color: #334155; }
+    .archive-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .archive-preview-frame { overflow-x: auto; border: 1px solid #e2e8f0; padding: 6px; background: #f8fafc; }
+    .archive-preview-frame .atl-sheet { pointer-events: none; }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #111;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      z-index: 1200;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast.show { display: block; }
+    .sheet-scroll { overflow-x: auto; padding-bottom: 8px; }
+
+    /* Feuille ATL F-HNFC strictement conforme au modèle */
+    .atl-sheet {
+      --cols: minmax(0,4.5fr) minmax(0,4.5fr) minmax(0,4.5fr) minmax(0,5.9fr) minmax(0,4.2fr) minmax(0,3.1fr) minmax(0,5.4fr) minmax(0,2fr) minmax(0,5.9fr) minmax(0,6fr) minmax(0,3.5fr) minmax(0,3.8fr) minmax(0,3.6fr) minmax(0,5.6fr) minmax(0,5.6fr) minmax(0,5.2fr) minmax(0,5.4fr) minmax(0,5.4fr) minmax(0,5fr) minmax(0,6.7fr) minmax(0,4.2fr);
+      width: 100%;
+      max-width: 285mm;
+      min-width: 960px;
+      margin: 0 auto;
+      background: #fff;
+      color: #000;
+      font-size: 8px;
+      line-height: 1.15;
+      border-top: 1px solid #000;
+      border-left: 1px solid #000;
+    }
+    .atl-sheet input,
+    .atl-sheet select,
+    .atl-sheet textarea {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      background: #fff;
+      padding: 1px 2px;
+      font: inherit;
+      border: 0;
+      outline: 0;
+      color: #000;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .atl-sheet textarea { resize: none; height: 100%; text-align: left; }
+    .atl-sheet input[type=checkbox] { width: 9px; height: 9px; padding: 0; margin: 0; flex: none; }
+    .atl-sheet input::placeholder { color: #000; opacity: 1; }
+    @media screen {
+      .atl-sheet input:hover,
+      .atl-sheet textarea:hover,
+      .atl-sheet input:focus,
+      .atl-sheet textarea:focus { outline: 1px solid #888; }
+    }
+    .g { display: grid; grid-template-columns: var(--cols); }
+    .c {
+      border-right: 1px solid #000;
+      border-bottom: 1px solid #000;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+    }
+    .k { background: #000; color: #fff; font-weight: 700; }
+    .gr, .gr input { background: #d9d9d9; }
+    .l { justify-content: flex-start; text-align: left; padding: 0 2px; }
+    .b { font-weight: 700; }
+    .s { font-size: 6px; }
+    .m { font-size: 7px; }
+    .xl { font-size: 10px; }
+    .atl-row, .atl-deferred, .atl-crs { break-inside: avoid; page-break-inside: avoid; }
+    .in { display: grid; border-top: 1px solid #000; }
+    .no-print {}
+
+    /* Zone interactive Autorisation / Time / Signature */
+    .auth-cell {
+      cursor: pointer;
+      position: relative;
+      padding: 1px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      background: #fff;
+    }
+    .auth-cell:hover { background: #f8fafc; }
+    .auth-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      margin-top: 1px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .auth-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      text-align: left;
+      font-size: 6px;
+      line-height: 1.1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+    .auth-placeholder {
+      color: #64748b;
+      font-size: 6px;
+      font-style: italic;
+      margin-top: 2px;
+    }
+    .auth-sig-img {
+      max-height: 18px;
+      max-width: 48%;
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* Case interactive * PIC (colonne 7) */
+    .pic-cell {
+      cursor: pointer;
+      position: relative;
+      background: #fff;
+      padding: 1px;
+    }
+    .pic-cell:hover { background: #f8fafc; }
+    .pic-placeholder {
+      font-size: 6px;
+      color: #94a3b8;
+      font-style: italic;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .pic-cell:hover .pic-placeholder { opacity: 1; }
+    .pic-sig-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Fenêtre modale de signature (masquée à l'impression) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      color: #0f172a;
+      border-radius: 10px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .modal-header {
+      background: #111;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .modal-close {
+      background: transparent;
+      border: 0;
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .modal-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .modal-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .modal-field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .modal-field input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+      color: #0f172a;
+      background: #fff;
+      text-align: left;
+    }
+    .sig-wrap {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 6px;
+      background: #f8fafc;
+      position: relative;
+      height: 130px;
+      touch-action: none;
+    }
+    .sig-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      border-radius: 6px;
+    }
+    .sig-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    .modal-footer {
+      padding: 10px 16px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: #111;
+      border-color: #111;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #333; }
+    .btn-danger {
+      border-color: #fca5a5;
+      color: #b91c1c;
+      background: #fff;
+    }
+    .btn-danger:hover { background: #fef2f2; }
+
+    @media print {
+      body { margin: 0; padding: 0; background: #fff; }
+      .sheet-scroll { overflow: visible; padding: 0; }
+      .atl-sheet { min-width: 0; max-width: none; }
+      .no-print { display: none !important; }
+      .auth-cell:hover, .pic-cell:hover { background: #fff; }
+      .auth-placeholder, .pic-placeholder { display: none !important; }
+      body.printing-archive .tab-panel { display: none !important; }
+      body.printing-archive #printArchiveRoot { display: block !important; }
+    }
+    #printArchiveRoot { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Barre d'outils discrète (masquée à l'impression) -->
+  <div class="toolbar no-print">
+    <div class="toolbar-left">
+      <div class="tabs" role="tablist" aria-label="Navigation ATL">
+        <button type="button" class="tab-btn active" id="tabAtlBtn" role="tab" aria-selected="true">ATL</button>
+        <button type="button" class="tab-btn" id="tabArchiveBtn" role="tab" aria-selected="false">ARCHIVE (<span id="archiveCount">0</span>)</button>
+      </div>
+      <div><strong>ATL F-HNFC</strong> — PC12/47E · SN 1277 · GREMAR SAS</div>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn-save" id="saveArchiveBtn">Sauvegarder dans ARCHIVE</button>
+    </div>
+  </div>
+
+  <div id="tabAtlPanel" class="tab-panel active">
+  <div class="sheet-scroll">
+    <div class="atl-sheet">
+
+      <!-- 1. EN-TETE -->
+      <div class="g atl-hd" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) minmax(0,1.2fr);height:19mm">
+        <div class="c" style="flex-direction:column;align-items:flex-start;justify-content:space-between;padding:2px 3px;border-right:0">
+          <span class="b xl">GREMAR SAS</span>
+          <span class="s">ZA Malataverne</span>
+          <span style="font-size:9px">26200 Montélimar</span>
+        </div>
+        <div class="c" style="flex-direction:column;justify-content:center;gap:5px;border-right:0">
+          <span class="b" style="font-size:20px">AEROPLANE TECH LOG (ATL)</span>
+          <span class="s">&amp; Flight log, Maintenance Log - Certif to Release to Serv (CRS)</span>
+        </div>
+        <div class="c" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;align-items:center;padding:0 3px;font-size:10px;justify-items:start">
+          <span style="display:flex;gap:3px;align-items:center;white-space:nowrap;justify-content:flex-end">ATL book N°<input style="width:40%"></span>
+          <span style="display:flex;gap:3px;align-items:center;white-space:nowrap">ATL page N°:<input style="width:40%"></span>
+          <span class="b" id="atlDateTrigger" style="display:flex;gap:3px;align-items:center;cursor:pointer" title="Cliquer pour saisir la date de l'ATL">Date:<input id="atlDateInput" readonly style="width:60%;cursor:pointer"></span><span></span>
+        </div>
+      </div>
+
+      <!-- 2. SERVICING / A-C -->
+      <div class="g" style="grid-template-rows:7mm 5.5mm">
+        <div class="c k xl" style="grid-area:1/1/3/4;flex-direction:column;font-size:9px">Servicing &amp; Pre-flight<br>inspection by approved<br>personnel only</div>
+        <div class="c auth-cell" id="authTrigger" style="grid-area:1/4/3/6;font-size:7px" title="Cliquer pour saisir l'autorisation, la date/heure et signer">
+          <span style="line-height:1.05">Autorisation/Time/Signature<br>(Authorized staff)</span>
+          <div id="authDisplay" class="auth-preview">
+            <span class="auth-placeholder no-print">Cliquer pour signer…</span>
+          </div>
+        </div>
+        <div class="in" style="grid-area:1/6/3/10;grid-template-columns:1.1fr 1.05fr .8fr .6fr 1.8fr;grid-template-rows:3.2mm 1fr;border-top:0">
+          <div class="c m">HYD</div><div class="c m">TOILET</div><div class="c m">O2</div><div class="c m">OIL</div><div class="c m">TIRE PRESS</div>
+          <div class="c"><input type="checkbox"></div>
+          <div class="c"><input type="checkbox"></div>
+          <div class="c"><input type="checkbox"></div>
+          <div class="c"><input type="checkbox"></div>
+          <div class="c" style="display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-content:center;gap:2px">
+            <span style="grid-column:1/3"><input type="checkbox"></span>
+            <input type="checkbox">
+            <input type="checkbox">
+          </div>
+        </div>
+        <div class="c l b xl" style="grid-area:1/10/2/14;font-size:12px;white-space:nowrap">A/C Type:&nbsp;<input value="PC12/47E" class="b" style="font-size:12px;text-align:left;width:70%"></div>
+        <div class="c l b" style="grid-area:1/14/2/18;font-size:12px">SN:&nbsp;<input value="1277" class="b" style="font-size:12px;text-align:left"></div>
+        <div class="c l b" style="grid-area:1/18/2/22;font-size:12px">Tail:&nbsp;<input value="F-HNFC" class="b" style="font-size:12px;text-align:left;font-family:'Times New Roman',serif"></div>
+        <div class="c k" style="grid-area:2/10/3/18;font-weight:400;font-size:10px">NEXT MAINT. INSPECTION REFER TO ACAS</div>
+        <div class="c" style="grid-area:2/18/3/19"></div>
+        <div class="c k" style="grid-area:2/19/3/22;font-size:11px">Previous report</div>
+      </div>
+
+      <!-- 3. NOTE PIC -->
+      <div class="g" style="height:6mm">
+        <div class="c l" style="grid-column:1/19;font-size:8px"><b>*</b>&nbsp;PIC acceptance confirms correct completion of crew pre-flight inspection, ground Anti/De-icing, acceptance of aircraft/defect, sufficient fuel and oil for planned trip.</div>
+        <div class="c gr" style="grid-column:19/21"><input id="prevReportLeft" type="text" inputmode="decimal" class="prev-report-input" aria-label="Previous report gauche"></div>
+        <div class="c gr" style="grid-column:21/22"><input id="prevReportRight" type="text" inputmode="numeric" class="prev-report-input" aria-label="Previous report droite"></div>
+      </div>
+
+      <!-- 4. TABLEAU PRINCIPAL : Fuel + Flight Log -->
+      <div class="g" style="grid-template-rows:4.5mm 3.5mm 3.5mm">
+        <div class="c k xl" style="grid-area:1/1/2/5">FUEL INFORMATION</div>
+        <div class="c k" style="grid-area:1/5/2/6;font-size:9px">Oil ref.</div>
+        <div class="c k" style="grid-area:1/6/2/7;font-size:9px">PRIST</div>
+        <div class="c k" style="grid-area:1/7/2/8;font-size:7px">Acceptance</div>
+        <div class="c k" style="grid-area:1/8/4/9"><span style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:7px">SECTOR</span></div>
+        <div class="c k xl" style="grid-area:1/9/2/11">FLIGHT</div>
+        <div class="c k xl" style="grid-area:1/11/2/12">PAX</div>
+        <div class="c k xl" style="grid-area:1/12/2/14">CREW</div>
+        <div class="c k xl" style="grid-area:1/14/2/22">FLIGHT TIME</div>
+
+        <div class="c" style="grid-area:2/1/3/2">Remaining</div>
+        <div class="c" style="grid-area:3/1/4/2">(lbs)</div>
+        <div class="c" style="grid-area:2/2/3/4">Uplift Ltr</div>
+        <div class="c" style="grid-area:3/2/4/3">Asked</div>
+        <div class="c" style="grid-area:3/3/4/4">Delivered</div>
+        <div class="c b" style="grid-area:2/4/3/5">Total</div>
+        <div class="c" style="grid-area:3/4/4/5">(lbs)</div>
+        <div class="c" style="grid-area:2/5/4/6">(quarts)</div>
+        <div class="c" style="grid-area:2/6/4/7">Qty</div>
+        <div class="c" style="grid-area:2/7/4/8">* PIC</div>
+        <div class="c" style="grid-area:2/9/4/10">FROM</div>
+        <div class="c" style="grid-area:2/10/4/11">TO</div>
+        <div class="c" style="grid-area:2/11/4/12">Nbr</div>
+        <div class="c" style="grid-area:2/12/4/13">PIC</div>
+        <div class="c" style="grid-area:2/13/4/14">SIC</div>
+        <div class="c" style="grid-area:2/14/4/15">BLOCK OFF</div>
+        <div class="c" style="grid-area:2/15/4/16">T/O</div>
+        <div class="c" style="grid-area:2/16/4/17">LANDING</div>
+        <div class="c" style="grid-area:2/17/4/18">BLOCK ON</div>
+        <div class="c" style="grid-area:2/18/4/19">BLOCK<br>TIME</div>
+        <div class="c" style="grid-area:2/19/4/20;flex-direction:column">FLIGHT TIME<span class="s">hours : minutes</span></div>
+        <div class="c" style="grid-area:2/20/4/21;flex-direction:column">Flight Time<span class="s">Decimal</span></div>
+        <div class="c" style="grid-area:2/21/4/22">Nbr LDG</div>
+      </div>
+      <div id="flight"></div>
+
+      <!-- 5. REMAINING / ANTI-DEICE / DAILY TOTAL -->
+      <div class="g" style="grid-template-rows:4mm repeat(4,3.3mm)">
+        <div class="c k" style="grid-area:1/1/3/3;font-size:9px;flex-direction:column">REMAINING<br>FUEL (lbs)</div>
+        <div class="c" style="grid-area:1/3/3/5"><input id="remainingFuelBox" type="text" inputmode="decimal" aria-label="REMAINING FUEL (lbs)"></div>
+        <div class="c" style="grid-area:3/1/4/5"></div>
+        <div class="c l" style="grid-area:4/1/6/5;font-size:8px;padding-left:12px">ENGINE CONDITION TREND DATA ARE<br>ELECTRONICALLY RECORDED</div>
+        <div class="c" style="grid-area:1/5/6/6"></div>
+        <div class="in" style="grid-area:1/6/6/17;grid-template-columns:minmax(0,74fr) minmax(0,53fr) minmax(0,71fr) minmax(0,72fr) minmax(0,88fr) minmax(0,111fr) minmax(0,131fr);grid-template-rows:4mm repeat(4,1fr);border-top:0">
+          <div class="c k" style="font-size:9px">GROUND</div>
+          <div class="c b m">SECTOR N°</div>
+          <div class="c b m">TYPE</div>
+          <div class="c b m">MIX %</div>
+          <div class="c b m">START</div>
+          <div class="c b m">END</div>
+          <div class="c b m">HOLDOVER</div>
+          <div class="c k" style="grid-area:2/1/6/2;font-size:9px">ANTI /<br>DE-ICE</div>
+          <div id="ad" style="display:contents"></div>
+        </div>
+        <div class="c" style="grid-area:1/17/6/18"></div>
+        <div class="c" style="grid-area:1/18/3/20;font-size:11px;gap:2px;padding:0 2px">Daily Total<input id="dailyTotalHours" readonly aria-label="Daily Total heures" style="width:40%"></div>
+        <div class="c" style="grid-area:1/20/3/21"><input id="dailyTotalDecimal" readonly aria-label="Daily Total Flight Time Decimal"></div>
+        <div class="c" style="grid-area:1/21/3/22"><input id="dailyTotalLdg" readonly aria-label="Daily Total Nbr LDG"></div>
+        <div class="c b" style="grid-area:3/18/6/20;font-size:12px;gap:2px;padding:0 2px">NEW TOTAL<input id="newTotalHours" readonly aria-label="NEW TOTAL heures" style="width:35%"></div>
+        <div class="c" style="grid-area:3/20/6/21"><input id="newTotalDecimal" readonly aria-label="NEW TOTAL gauche"></div>
+        <div class="c" style="grid-area:3/21/6/22"><input id="newTotalLdg" readonly aria-label="NEW TOTAL droite"></div>
+      </div>
+      <div style="height:3mm;text-align:right;padding-right:2px;border-right:1px solid #000;border-bottom:1px solid #000;font-size:8px">To be reported on next page</div>
+
+      <!-- 6. DEFECT REPORT / ACTION TAKEN -->
+      <div class="g" id="df" style="--cols:minmax(0,.45fr) minmax(0,3.5fr) minmax(0,3.3fr) minmax(0,1.1fr) minmax(0,.5fr) minmax(0,1.1fr);height:4mm">
+        <div class="c k m" style="font-size:7px">SECTOR</div>
+        <div class="c k xl" style="font-size:9px">DEFECT REPORT / TECHNICAL REMARKS</div>
+        <div class="c k" style="font-size:9px">ACTION TAKEN (By authorized staff only)</div>
+        <div class="c k" style="font-size:9px">W/O - TASK</div>
+        <div class="c k" style="font-size:9px">Date</div>
+        <div class="c k" style="font-size:9px">Sign. &amp; Auth #</div>
+      </div>
+      <div id="defect"></div>
+
+      <!-- 7. DEFERRED ITEMS + CRS -->
+      <div style="display:grid;grid-template-columns:minmax(0,886fr) minmax(0,323fr)">
+        <div class="atl-deferred" style="display:grid;grid-template-columns:minmax(0,162fr) minmax(0,100fr) minmax(0,60fr) minmax(0,122fr) minmax(0,58fr) minmax(0,53fr) minmax(0,87fr) minmax(0,112fr) minmax(0,132fr);grid-template-rows:4.5mm repeat(3,4.2mm) 4.7mm">
+          <div class="c k" style="justify-content:space-between;padding:0 2px;font-size:7px">DEFERRED ITEMS<span class="gr" style="width:11px;height:11px;border:1px solid #000;background:#d9d9d9"><input type="checkbox" style="opacity:0"></span><span style="font-size:9px">YES</span></div>
+          <div class="c k m" style="font-size:8px">HIL Items N°</div>
+          <div class="c k" style="font-weight:400;font-size:9px">ATA</div>
+          <div class="c k" style="font-size:9px">Due date</div>
+          <div class="c k" style="grid-column:5/7;font-size:9px">Flight Limitations</div>
+          <div class="c k" style="font-size:9px">W/O</div>
+          <div class="c k" style="font-size:9px">Date</div>
+          <div class="c k" style="font-size:9px">Sign. &amp; Auth #</div>
+          <div class="c k l" style="grid-area:2/1/3/2;font-size:8px">Must be entered in HIL FORM</div>
+          <div class="c l b" style="grid-area:3/1/5/2;font-size:7px">To be reported on next sheet by PILOT until Defect is corrected</div>
+          <div id="def" style="display:contents"></div>
+          <div class="c" style="grid-area:5/1/6/10;font-size:8px"><span><b>Maintenance Support Information:</b> Flight Crew shall request technical support via camo@jgaviation.eu &nbsp;&nbsp;&nbsp;<b>+33 3 84 65 51 11</b></span></div>
+        </div>
+        <div class="atl-crs" style="display:flex;flex-direction:column;border-right:1px solid #000;border-bottom:1px solid #000">
+          <div class="c k" style="height:4.5mm;font-size:10px;border-bottom:1px solid #000;border-right:0">CRS - Certificate of Release to Service by:</div>
+          <div style="flex:1;padding:1px 3px;font-size:7px;display:flex;flex-direction:column;gap:1px">
+            <div class="b" style="display:flex;gap:2px;align-items:center;white-space:nowrap">EASA Part 145 Ident.:<input style="text-align:left;flex:1"></div>
+            <div style="display:flex;gap:2px;align-items:center"><b style="white-space:nowrap">Agreement N°</b><input style="text-align:left;flex:1"><span style="white-space:nowrap">Certifies that</span></div>
+            <div style="font-size:6px">the work specified, except as otherwise specified was carried out in accordance with Part 145, and in respect to that work, the aircraft/aircraft component is ready for release to service.</div>
+            <div class="b" style="display:flex;gap:2px;align-items:center;margin-top:auto"><span style="white-space:nowrap">Signature:</span><input style="text-align:left;flex:1"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  </div>
+
+  <!-- Onglet ARCHIVE -->
+  <div id="tabArchivePanel" class="tab-panel no-print">
+    <div class="archive-container">
+      <div id="archiveList"></div>
+    </div>
+  </div>
+
+  <!-- Conteneur dédié à l'export PDF d'une archive -->
+  <div id="printArchiveRoot"></div>
+
+  <!-- Modale d'identification par code à 4 chiffres (accès protégé) -->
+  <div id="accessModal" class="modal-backdrop no-print open" role="dialog" aria-modal="true" aria-labelledby="accessModalTitle" style="z-index:2000;background:rgba(15,23,42,0.88)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="accessModalTitle">Accès protégé — Identification ATL</span>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:12px;color:#334155;line-height:1.45">
+          Pour accéder à la saisie de l'ATL F-HNFC, envoyez une demande de code à <strong>jc27nico12@cegetel.net</strong> puis saisissez le code à 4 chiffres retourné.
+        </p>
+        <button type="button" class="btn btn-primary" id="sendAccessCodeBtn" style="padding:10px;width:100%">
+          ✉️ Envoyer le code à jc27nico12@cegetel.net
+        </button>
+        <div id="accessCodeStatus" style="font-size:11px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;border-radius:6px;padding:8px;display:none"></div>
+        <div class="modal-field" style="margin-top:4px">
+          <label for="accessCodeInput">Code à 4 chiffres</label>
+          <input type="text" inputmode="numeric" maxlength="4" id="accessCodeInput" placeholder="••••" style="font-size:20px;letter-spacing:8px;text-align:center;font-weight:700">
+        </div>
+        <div id="accessCodeError" style="font-size:11px;color:#b91c1c;font-weight:700;display:none">Code incorrect. Vérifiez les 4 chiffres et réessayez.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="regenAccessCodeBtn">Nouveau code</button>
+        <button type="button" class="btn btn-primary" id="verifyAccessCodeBtn">Valider la connexion</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale d'alerte : Fuel restant obligatoire -->
+  <div id="fuelAlertModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="fuelAlertTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="fuelAlertTitle">Champ obligatoire</span>
+        <button type="button" class="modal-close" id="fuelAlertClose" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:13px;font-weight:700;color:#b91c1c">Remplir le Fuel restant</p>
+      </div>
+      <div class="modal-footer">
+        <div></div>
+        <button type="button" class="btn btn-primary" id="fuelAlertOkBtn">Compris</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale d'initialisation du premier ATL -->
+  <div id="initAtlModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="initAtlTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="initAtlTitle">Initialisation du premier ATL</span>
+        <button type="button" class="modal-close" id="initAtlClose" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row">
+          <div class="modal-field">
+            <label for="initAtlPageNo">Numéro ATL (page N°)</label>
+            <input type="text" inputmode="numeric" id="initAtlPageNo" placeholder="Ex. 1">
+          </div>
+          <div class="modal-field">
+            <label for="initPrevReport">Previous report (décimal)</label>
+            <input type="text" inputmode="decimal" id="initPrevReport" placeholder="Ex. 120.5">
+          </div>
+        </div>
+        <div class="modal-row">
+          <div class="modal-field">
+            <label for="initNbrLdg">Nbr LDG</label>
+            <input type="text" inputmode="numeric" id="initNbrLdg" placeholder="Ex. 45">
+          </div>
+          <div class="modal-field">
+            <label for="initFuelRemaining">Fuel Remaining (lbs)</label>
+            <input type="text" inputmode="decimal" id="initFuelRemaining" placeholder="Ex. 1200">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="initAtlSkipBtn">Ignorer</button>
+        <button type="button" class="btn btn-primary" id="initAtlSaveBtn">Valider</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale d'exportation d'une archive (PDF / Drive / Mail) -->
+  <div id="exportModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="exportModalTitle">Exporter l'ATL archivé</span>
+        <button type="button" class="modal-close" id="exportModalClose" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="exportModalInfo" style="margin:0;font-size:12px;color:#334155;line-height:1.45"></p>
+        <button type="button" class="btn btn-primary" id="exportPrintPdfBtn" style="padding:10px;width:100%">
+          🖨️ Imprimer / Enregistrer en PDF
+        </button>
+        <button type="button" class="btn" id="exportDriveBtn" style="padding:10px;width:100%">
+          ☁️ Exporter vers Google Drive (télécharger + ouvrir Drive)
+        </button>
+        <button type="button" class="btn" id="exportMailBtn" style="padding:10px;width:100%">
+          ✉️ Envoyer par e-mail
+        </button>
+      </div>
+      <div class="modal-footer">
+        <div></div>
+        <button type="button" class="btn" id="cancelExportBtn">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale de confirmation de suppression d'une archive -->
+  <div id="deleteArchiveModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="deleteArchiveTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="deleteArchiveTitle">Confirmer la suppression</span>
+        <button type="button" class="modal-close" id="deleteArchiveClose" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteArchiveText" style="margin:0;font-size:12px;color:#334155;line-height:1.45">
+          Voulez-vous vraiment supprimer cet ATL archivé ? Cette action est irréversible.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancelDeleteArchiveBtn">Annuler</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteArchiveBtn">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale de saisie de la date de l'ATL -->
+  <div id="atlDateModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="atlDateModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="atlDateModalTitle">Date de l'ATL</span>
+        <button type="button" class="modal-close" id="atlDateModalClose" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-field">
+          <label for="atlDatePicker">Sélectionner la date de l'ATL</label>
+          <input type="date" id="atlDatePicker">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="clearAtlDateBtn">Effacer</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn" id="cancelAtlDateBtn">Annuler</button>
+          <button type="button" class="btn btn-primary" id="saveAtlDateBtn">Valider</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast no-print"></div>
+
+  <!-- Fenêtre modale : Autorisation / Time / Signature & * PIC -->
+  <div id="authModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="authModalTitle">Autorisation / Time / Signature</span>
+        <button type="button" class="modal-close" id="authModalClose" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row" id="authDateTimeRow">
+          <div class="modal-field">
+            <label for="authDate">Date</label>
+            <input type="date" id="authDate">
+          </div>
+          <div class="modal-field">
+            <label for="authTime">Heure</label>
+            <input type="time" id="authTime">
+          </div>
+        </div>
+        <div class="modal-field">
+          <label>Signature</label>
+          <div class="sig-wrap">
+            <canvas id="sigCanvas"></canvas>
+            <div class="sig-hint" id="sigHint">Signer ici</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-danger" id="removeAuthBtn">Supprimer</button>
+          <button type="button" class="btn" id="clearSigBtn">Effacer</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn" id="cancelAuthBtn">Annuler</button>
+          <button type="button" class="btn btn-primary" id="saveAuthBtn">Valider</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fenêtre modale : Compteur avion pour Flight Time Decimal -->
+  <div id="meterModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="meterModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="meterModalTitle">Compteur avion — Flight Time Decimal</span>
+        <button type="button" class="modal-close" id="meterModalClose" aria-label="Fermer">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row">
+          <div class="modal-field">
+            <label for="meterPrev">Compteur précédent</label>
+            <input type="text" inputmode="decimal" id="meterPrev" readonly>
+          </div>
+          <div class="modal-field">
+            <label for="meterCurrent">Nouveau compteur avion</label>
+            <input type="text" inputmode="decimal" id="meterCurrent" placeholder="">
+          </div>
+        </div>
+        <div class="modal-field">
+          <label for="meterDelta">Temps de vol calculé (Nouveau − Précédent)</label>
+          <input type="text" id="meterDelta" readonly>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="clearMeterBtn">Effacer</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn" id="cancelMeterBtn">Annuler</button>
+          <button type="button" class="btn btn-primary" id="saveMeterBtn">Valider</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const I = (p = '', c = '') => `<div class="c ${c}"><input ${p ? `placeholder="${p}"` : ''}></div>`;
+
+    // Stockage des compteurs avion par ligne (0..3) pour la soustraction en chaîne
+    const meterReadings = [null, null, null, null];
+    let activeMeterRow = null;
+
+    // 4 lignes : tableau principal (Fuel Information + Flight Log)
+    let h = '';
+    for (let r = 0; r < 4; r++) {
+      h += '<div class="g atl-row" style="height:9mm">';
+      for (let i = 1; i <= 21; i++) {
+        if (i === 1) {
+          h += `<div class="c"><input type="text" inputmode="decimal" class="fuel-remaining" data-row="${r}" aria-label="Remaining ligne ${r + 1}"></div>`;
+        } else if (i === 3) {
+          h += `<div class="c"><input type="text" inputmode="decimal" class="fuel-delivered" data-row="${r}" aria-label="Delivered ligne ${r + 1}"></div>`;
+        } else if (i === 4) {
+          h += `<div class="c"><input type="text" class="fuel-total" data-row="${r}" readonly aria-label="Total lbs ligne ${r + 1}"></div>`;
+        } else if (i === 7) {
+          h += `<div class="c pic-cell" data-pic-row="${r}" title="Cliquer pour signer (* PIC)"><span class="pic-placeholder no-print">Signer</span></div>`;
+        } else if (i >= 14 && i <= 18) {
+          const isEditableTime = i === 15; // Seule T/O est saisissable
+          const labels = { 14: 'BLOCK OFF', 15: 'T/O', 16: 'LANDING', 17: 'BLOCK ON', 18: 'BLOCK TIME' };
+          h += `<div class="c"><input type="text" inputmode="numeric" class="time-hm ${isEditableTime ? 'time-editable' : 'time-readonly'}" data-col="${i}" data-row="${r}" ${isEditableTime ? '' : 'readonly'} aria-label="${labels[i]} ligne ${r + 1}"></div>`;
+        } else if (i === 19) {
+          h += `<div class="c"><input type="text" inputmode="numeric" class="time-hm flight-time-input" data-col="${i}" data-row="${r}" readonly aria-label="FLIGHT TIME ligne ${r + 1}"></div>`;
+        } else if (i === 20) {
+          h += `<div class="c"><input type="text" inputmode="decimal" class="flight-decimal-input meter-trigger" data-col="${i}" data-row="${r}" readonly title="Cliquer pour saisir le compteur avion" aria-label="Flight Time Decimal ligne ${r + 1}"></div>`;
+        } else if (i === 21) {
+          h += `<div class="c"><input type="text" inputmode="numeric" class="nbr-ldg-input" data-row="${r}" aria-label="Nbr LDG ligne ${r + 1}"></div>`;
+        } else {
+          h += I('');
+        }
+      }
+      h += '</div>';
+    }
+    document.getElementById('flight').innerHTML = h;
+
+    // Calcul automatique : Total (lbs) = Remaining + (Delivered * 1,76)
+    function parseDecimalInput(el) {
+      if (!el) return null;
+      const raw = el.value.trim().replace(',', '.');
+      if (raw === '') return null;
+      const num = parseFloat(raw);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function updateFuelTotal(row) {
+      const remInput = document.querySelector(`.fuel-remaining[data-row="${row}"]`);
+      const delInput = document.querySelector(`.fuel-delivered[data-row="${row}"]`);
+      const totalInput = document.querySelector(`.fuel-total[data-row="${row}"]`);
+      if (!totalInput) return;
+
+      const rem = parseDecimalInput(remInput);
+      const del = parseDecimalInput(delInput);
+      if (rem === null && del === null) {
+        totalInput.value = '';
+        return;
+      }
+      const total = (rem || 0) + ((del || 0) * 1.76);
+      totalInput.value = String(Math.round(total));
+    }
+
+    document.querySelectorAll('.fuel-remaining, .fuel-delivered').forEach((input) => {
+      input.addEventListener('input', (e) => {
+        updateFuelTotal(e.target.dataset.row);
+      });
+    });
+
+    // Formatage léger en hh:mm pour les champs horaires saisissables (T/O et FLIGHT TIME)
+    function formatHhMm(value) {
+      const digits = value.replace(/\D/g, '').slice(0, 4);
+      if (digits.length <= 2) return digits;
+      return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+    }
+
+    function parseHhMmToMinutes(value) {
+      if (!value) return null;
+      const match = value.trim().match(/^(\d{1,3}):([0-5]\d)$/);
+      if (!match) return null;
+      return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+    }
+
+    function minutesToHhMm(totalMinutes) {
+      const minsInDay = 24 * 60;
+      const wrapped = ((totalMinutes % minsInDay) + minsInDay) % minsInDay;
+      const h = Math.floor(wrapped / 60);
+      const m = wrapped % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function updateFlightTimes(row) {
+      const toInput = document.querySelector(`.time-editable[data-row="${row}"]`);
+      const ftInput = document.querySelector(`.flight-time-input[data-row="${row}"]`);
+      const decInput = document.querySelector(`.flight-decimal-input[data-row="${row}"]`);
+      const blockOffInput = document.querySelector(`.time-readonly[data-col="14"][data-row="${row}"]`);
+      const landingInput = document.querySelector(`.time-readonly[data-col="16"][data-row="${row}"]`);
+      const blockOnInput = document.querySelector(`.time-readonly[data-col="17"][data-row="${row}"]`);
+      const blockTimeInput = document.querySelector(`.time-readonly[data-col="18"][data-row="${row}"]`);
+
+      const toMins = parseHhMmToMinutes(toInput ? toInput.value : '');
+      const decVal = parseDecimalInput(decInput);
+      const decMins = decVal !== null ? Math.round(decVal * 60) : null;
+
+      if (ftInput) {
+        // FLIGHT TIME (hours:minutes) = conversion de Flight Time Decimal en hh:mm
+        ftInput.value = decMins !== null ? minutesToHhMm(decMins) : '';
+      }
+
+      const ftMins = parseHhMmToMinutes(ftInput ? ftInput.value : '');
+
+      if (blockOffInput) {
+        blockOffInput.value = toMins !== null ? minutesToHhMm(toMins - 3) : '';
+      }
+      if (landingInput) {
+        landingInput.value = (toMins !== null && ftMins !== null) ? minutesToHhMm(toMins + ftMins) : '';
+      }
+      if (blockOnInput) {
+        // BLOCK ON = T/O + FLIGHT TIME (hours:minutes)
+        blockOnInput.value = (toMins !== null && ftMins !== null) ? minutesToHhMm(toMins + ftMins) : '';
+      }
+      if (blockTimeInput) {
+        // BLOCK TIME = Flight Time Decimal (converti en minutes) + 6 minutes, en lecture seule
+        blockTimeInput.value = decMins !== null ? minutesToHhMm(decMins + 6) : '';
+      }
+      updateDailyTotals();
+    }
+
+    function updateDailyTotals() {
+      const decInputs = document.querySelectorAll('.flight-decimal-input');
+      const ldgInputs = document.querySelectorAll('.nbr-ldg-input');
+      const dailyDecEl = document.getElementById('dailyTotalDecimal');
+      const dailyLdgEl = document.getElementById('dailyTotalLdg');
+      const newTotalDecEl = document.getElementById('newTotalDecimal');
+      const newTotalLdgEl = document.getElementById('newTotalLdg');
+      const prevLeftEl = document.getElementById('prevReportLeft');
+      const prevRightEl = document.getElementById('prevReportRight');
+
+      let decSum = 0;
+      let hasDec = false;
+      decInputs.forEach((el) => {
+        const val = parseDecimalInput(el);
+        if (val !== null) {
+          decSum += val;
+          hasDec = true;
+        }
+      });
+
+      let ldgSum = 0;
+      let hasLdg = false;
+      ldgInputs.forEach((el) => {
+        const raw = el.value.trim();
+        if (raw !== '') {
+          const val = parseInt(raw, 10);
+          if (Number.isFinite(val)) {
+            ldgSum += val;
+            hasLdg = true;
+          }
+        }
+      });
+
+      const roundedDecSum = Math.round(decSum * 10) / 10;
+      if (dailyDecEl) {
+        dailyDecEl.value = hasDec ? roundedDecSum.toFixed(1) : '';
+      }
+      if (dailyLdgEl) {
+        dailyLdgEl.value = hasLdg ? String(ldgSum) : '';
+      }
+
+      const prevLeft = parseDecimalInput(prevLeftEl);
+      if (newTotalDecEl) {
+        if (prevLeft === null && !hasDec) {
+          newTotalDecEl.value = '';
+        } else {
+          const totalLeft = (prevLeft || 0) + (hasDec ? roundedDecSum : 0);
+          newTotalDecEl.value = (Math.round(totalLeft * 10) / 10).toFixed(1);
+        }
+      }
+
+      const prevRightRaw = prevRightEl ? prevRightEl.value.trim() : '';
+      const prevRight = prevRightRaw !== '' ? parseInt(prevRightRaw, 10) : null;
+      if (newTotalLdgEl) {
+        if ((prevRight === null || !Number.isFinite(prevRight)) && !hasLdg) {
+          newTotalLdgEl.value = '';
+        } else {
+          const totalRight = (Number.isFinite(prevRight) ? prevRight : 0) + (hasLdg ? ldgSum : 0);
+          newTotalLdgEl.value = String(totalRight);
+        }
+      }
+    }
+
+    // Modale compteur avion pour Flight Time Decimal
+    const meterModal = document.getElementById('meterModal');
+    const meterModalTitle = document.getElementById('meterModalTitle');
+    const meterPrevInput = document.getElementById('meterPrev');
+    const meterCurrentInput = document.getElementById('meterCurrent');
+    const meterDeltaInput = document.getElementById('meterDelta');
+
+    function getPreviousMeterForRow(row) {
+      for (let r = row - 1; r >= 0; r--) {
+        if (meterReadings[r] !== null && Number.isFinite(meterReadings[r])) {
+          return meterReadings[r];
+        }
+      }
+      const prevReport = parseDecimalInput(document.getElementById('prevReportLeft'));
+      return prevReport;
+    }
+
+    function updateMeterDeltaPreview() {
+      const prev = parseDecimalInput(meterPrevInput);
+      const curr = parseDecimalInput(meterCurrentInput);
+      if (prev === null || curr === null) {
+        meterDeltaInput.value = '';
+        return;
+      }
+      const delta = Math.round((curr - prev) * 10) / 10;
+      meterDeltaInput.value = delta.toFixed(1);
+    }
+
+    function openMeterModal(row) {
+      activeMeterRow = row;
+      meterModalTitle.textContent = `Compteur avion — Ligne ${row + 1}`;
+      const prevMeter = getPreviousMeterForRow(row);
+      meterPrevInput.value = prevMeter !== null ? String(prevMeter) : '';
+      meterCurrentInput.value = meterReadings[row] !== null ? String(meterReadings[row]) : '';
+      updateMeterDeltaPreview();
+      meterModal.classList.add('open');
+      meterCurrentInput.focus();
+    }
+
+    function closeMeterModal() {
+      meterModal.classList.remove('open');
+      activeMeterRow = null;
+    }
+
+    document.querySelectorAll('.meter-trigger').forEach((input) => {
+      input.addEventListener('click', () => {
+        openMeterModal(Number(input.dataset.row));
+      });
+    });
+
+    meterCurrentInput.addEventListener('input', (e) => {
+      const cleaned = e.target.value.replace(',', '.').replace(/[^0-9.]/g, '');
+      if (e.target.value !== cleaned) e.target.value = cleaned;
+      updateMeterDeltaPreview();
+    });
+
+    document.getElementById('meterModalClose').addEventListener('click', closeMeterModal);
+    document.getElementById('cancelMeterBtn').addEventListener('click', closeMeterModal);
+    meterModal.addEventListener('click', (e) => {
+      if (e.target === meterModal) closeMeterModal();
+    });
+
+    document.getElementById('clearMeterBtn').addEventListener('click', () => {
+      if (activeMeterRow === null) return;
+      const row = activeMeterRow;
+      meterReadings[row] = null;
+      const decInput = document.querySelector(`.flight-decimal-input[data-row="${row}"]`);
+      if (decInput) decInput.value = '';
+      updateFlightTimes(row);
+      closeMeterModal();
+    });
+
+    document.getElementById('saveMeterBtn').addEventListener('click', () => {
+      if (activeMeterRow === null) return;
+      const row = activeMeterRow;
+      const prev = parseDecimalInput(meterPrevInput);
+      const curr = parseDecimalInput(meterCurrentInput);
+      if (curr === null) {
+        closeMeterModal();
+        return;
+      }
+      meterReadings[row] = curr;
+      const decInput = document.querySelector(`.flight-decimal-input[data-row="${row}"]`);
+      if (decInput) {
+        if (prev !== null) {
+          const delta = Math.round((curr - prev) * 10) / 10;
+          decInput.value = delta.toFixed(1);
+        } else {
+          decInput.value = (Math.round(curr * 10) / 10).toFixed(1);
+        }
+      }
+      updateFlightTimes(row);
+      closeMeterModal();
+    });
+
+    document.querySelectorAll('.prev-report-input').forEach((input) => {
+      input.addEventListener('input', () => {
+        updateDailyTotals();
+      });
+    });
+
+    // Génération des lignes Anti/De-Ice (4 lignes), Defect Report / Action Taken (5 lignes) et Deferred Items (3 lignes)
+    let a = '';
+    for (let r = 0; r < 4; r++) {
+      for (let i = 0; i < 6; i++) a += I();
+    }
+    document.getElementById('ad').innerHTML = a;
+
+    let d = '';
+    for (let r = 0; r < 5; r++) {
+      d += '<div class="g atl-row" style="--cols:minmax(0,.45fr) minmax(0,3.5fr) minmax(0,3.3fr) minmax(0,1.1fr) minmax(0,.5fr) minmax(0,1.1fr);height:9mm">'
+        + `<div class="c b">${r + 1}</div>`
+        + '<div class="c"><textarea></textarea></div>'
+        + '<div class="c"><textarea></textarea><label style="display:flex;align-items:center;gap:1px;padding:0 2px;font-size:7px"><input type="checkbox">27</label><label class="no-print" title="Pièce jointe" style="cursor:pointer;padding:0 3px;font-size:10px">📎<input type="file" hidden></label></div>'
+        + I() + I() + I()
+        + '</div>';
+    }
+    document.getElementById('defect').innerHTML = d;
+
+    let f = '';
+    for (let r = 0; r < 3; r++) {
+      const row = r + 2;
+      f += `<div class="c" style="grid-area:${row}/2"><input></div><div class="c"><input></div><div class="c"><input></div><div class="c" style="gap:2px;font-weight:700;font-size:7px"><input type="checkbox">Yes</div><div class="c" style="gap:2px;font-weight:700;font-size:7px"><input type="checkbox">None</div><div class="c"><input></div><div class="c"><input></div><div class="c"><input></div>`;
+    }
+    document.getElementById('def').innerHTML = f;
+
+    // État et initialisation de la modale de signature (Autorisation + * PIC)
+    const authModal = document.getElementById('authModal');
+    const authModalTitle = document.getElementById('authModalTitle');
+    const authDateTimeRow = document.getElementById('authDateTimeRow');
+    const authDate = document.getElementById('authDate');
+    const authTime = document.getElementById('authTime');
+    const authDisplay = document.getElementById('authDisplay');
+    const sigCanvas = document.getElementById('sigCanvas');
+    const sigHint = document.getElementById('sigHint');
+    const ctx = sigCanvas.getContext('2d');
+
+    const authState = { date: '', time: '', sigDataUrl: '' };
+    const picSignatures = ['', '', '', ''];
+    let activeTarget = { type: null, row: null };
+    let isDrawing = false;
+    let hasInk = false;
+
+    function resizeSigCanvas(existingDataUrl = '') {
+      const rect = sigCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      sigCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      sigCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0f172a';
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      hasInk = false;
+      sigHint.style.display = 'flex';
+
+      if (existingDataUrl) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, rect.width, rect.height);
+          hasInk = true;
+          sigHint.style.display = 'none';
+        };
+        img.src = existingDataUrl;
+      }
+    }
+
+    function getPointerPos(e) {
+      const rect = sigCanvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    sigCanvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      isDrawing = true;
+      sigCanvas.setPointerCapture(e.pointerId);
+      const { x, y } = getPointerPos(e);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      hasInk = true;
+      sigHint.style.display = 'none';
+    });
+
+    sigCanvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const { x, y } = getPointerPos(e);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    });
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+    sigCanvas.addEventListener('pointerup', stopDrawing);
+    sigCanvas.addEventListener('pointercancel', stopDrawing);
+
+    function formatDateFr(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
+    }
+
+    function renderAuthCell() {
+      if (!authState.date && !authState.time && !authState.sigDataUrl) {
+        authDisplay.innerHTML = '<span class="auth-placeholder no-print">Cliquer pour signer…</span>';
+        return;
+      }
+      const dateTime = [formatDateFr(authState.date), authState.time].filter(Boolean).join(' ');
+      authDisplay.innerHTML = `
+        <div class="auth-meta">
+          ${dateTime ? `<strong>${escapeHtml(dateTime)}</strong>` : ''}
+        </div>
+        ${authState.sigDataUrl ? `<img class="auth-sig-img" src="${authState.sigDataUrl}" alt="Signature">` : ''}
+      `;
+    }
+
+    function renderPicCell(row) {
+      const cell = document.querySelector(`.pic-cell[data-pic-row="${row}"]`);
+      if (!cell) return;
+      const dataUrl = picSignatures[row];
+      if (!dataUrl) {
+        cell.innerHTML = '<span class="pic-placeholder no-print">Signer</span>';
+      } else {
+        cell.innerHTML = `<img class="pic-sig-img" src="${dataUrl}" alt="Signature PIC">`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function openAuthModal() {
+      activeTarget = { type: 'auth', row: null };
+      authModalTitle.textContent = 'Autorisation / Time / Signature';
+      authDateTimeRow.style.display = 'grid';
+      if (authState.date) {
+        authDate.value = authState.date;
+      } else {
+        const now = new Date();
+        authDate.value = now.toISOString().slice(0, 10);
+      }
+      if (authState.time) {
+        authTime.value = authState.time;
+      } else {
+        const now = new Date();
+        authTime.value = now.toTimeString().slice(0, 5);
+      }
+      authModal.classList.add('open');
+      requestAnimationFrame(() => resizeSigCanvas(authState.sigDataUrl));
+    }
+
+    function openPicModal(row) {
+      activeTarget = { type: 'pic', row };
+      authModalTitle.textContent = `Signature * PIC — Ligne ${row + 1}`;
+      authDateTimeRow.style.display = 'none';
+      authModal.classList.add('open');
+      requestAnimationFrame(() => resizeSigCanvas(picSignatures[row]));
+    }
+
+    function closeAuthModal() {
+      authModal.classList.remove('open');
+      activeTarget = { type: null, row: null };
+    }
+
+    // Bind time/decimal listeners and signature triggers
+    document.querySelectorAll('.time-editable').forEach((input) => {
+      input.addEventListener('input', (e) => {
+        const formatted = formatHhMm(e.target.value);
+        if (e.target.value !== formatted) {
+          e.target.value = formatted;
+        }
+        updateFlightTimes(e.target.dataset.row);
+      });
+    });
+
+    document.querySelectorAll('.flight-decimal-input').forEach((input) => {
+      input.addEventListener('input', (e) => {
+        const cleaned = e.target.value.replace(',', '.').replace(/[^0-9.]/g, '');
+        const parts = cleaned.split('.');
+        const normalized = parts.length > 1
+          ? `${parts[0]}.${parts.slice(1).join('').slice(0, 1)}`
+          : parts[0];
+        if (e.target.value !== normalized) {
+          e.target.value = normalized;
+        }
+        updateFlightTimes(e.target.dataset.row);
+      });
+    });
+
+    // Saisie entière sans décimale pour Nbr LDG
+    document.querySelectorAll('.nbr-ldg-input').forEach((input) => {
+      input.addEventListener('input', (e) => {
+        const digitsOnly = e.target.value.replace(/\D/g, '');
+        if (e.target.value !== digitsOnly) {
+          e.target.value = digitsOnly;
+        }
+        updateDailyTotals();
+      });
+    });
+
+    document.getElementById('authTrigger').addEventListener('click', openAuthModal);
+    document.querySelectorAll('.pic-cell').forEach((cell) => {
+      cell.addEventListener('click', () => {
+        openPicModal(Number(cell.dataset.picRow));
+      });
+    });
+
+    document.getElementById('authModalClose').addEventListener('click', closeAuthModal);
+    document.getElementById('cancelAuthBtn').addEventListener('click', closeAuthModal);
+    authModal.addEventListener('click', (e) => {
+      if (e.target === authModal) closeAuthModal();
+    });
+
+    document.getElementById('clearSigBtn').addEventListener('click', () => {
+      const rect = sigCanvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      hasInk = false;
+      sigHint.style.display = 'flex';
+    });
+
+    document.getElementById('removeAuthBtn').addEventListener('click', () => {
+      if (activeTarget.type === 'auth') {
+        authState.date = '';
+        authState.time = '';
+        authState.sigDataUrl = '';
+        renderAuthCell();
+      } else if (activeTarget.type === 'pic' && activeTarget.row !== null) {
+        picSignatures[activeTarget.row] = '';
+        renderPicCell(activeTarget.row);
+      }
+      closeAuthModal();
+    });
+
+    document.getElementById('saveAuthBtn').addEventListener('click', () => {
+      const dataUrl = hasInk ? sigCanvas.toDataURL('image/png') : '';
+      if (activeTarget.type === 'auth') {
+        authState.date = authDate.value;
+        authState.time = authTime.value;
+        authState.sigDataUrl = dataUrl;
+        renderAuthCell();
+      } else if (activeTarget.type === 'pic' && activeTarget.row !== null) {
+        picSignatures[activeTarget.row] = dataUrl;
+        renderPicCell(activeTarget.row);
+      }
+      closeAuthModal();
+    });
+
+    // Force la saisie en majuscules sur tous les champs texte et zones de texte de la feuille
+    document.querySelector('.atl-sheet').addEventListener('input', (e) => {
+      const el = e.target;
+      if ((el.tagName === 'INPUT' && el.type === 'text' && !el.readOnly) || el.tagName === 'TEXTAREA') {
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const upper = el.value.toUpperCase();
+        if (el.value !== upper) {
+          el.value = upper;
+          if (typeof start === 'number' && typeof end === 'number') {
+            el.setSelectionRange(start, end);
+          }
+        }
+      }
+    });
+
+    // Gestion des onglets ATL / ARCHIVE et stockage des instantanés PDF
+    const tabAtlBtn = document.getElementById('tabAtlBtn');
+    const tabArchiveBtn = document.getElementById('tabArchiveBtn');
+    const tabAtlPanel = document.getElementById('tabAtlPanel');
+    const tabArchivePanel = document.getElementById('tabArchivePanel');
+    const archiveListEl = document.getElementById('archiveList');
+    const archiveCountEl = document.getElementById('archiveCount');
+    const printArchiveRoot = document.getElementById('printArchiveRoot');
+    const toastEl = document.getElementById('toast');
+
+    const deleteArchiveModal = document.getElementById('deleteArchiveModal');
+    const deleteArchiveText = document.getElementById('deleteArchiveText');
+    let pendingDeleteId = null;
+
+    const ARCHIVE_STORAGE_KEY = 'atl_f_hnfc_archives_v1';
+    let archives = [];
+    try {
+      const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+      if (raw) archives = JSON.parse(raw) || [];
+    } catch (err) {
+      archives = [];
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function switchTab(tab) {
+      const isAtl = tab === 'atl';
+      tabAtlBtn.classList.toggle('active', isAtl);
+      tabArchiveBtn.classList.toggle('active', !isAtl);
+      tabAtlBtn.setAttribute('aria-selected', String(isAtl));
+      tabArchiveBtn.setAttribute('aria-selected', String(!isAtl));
+      tabAtlPanel.classList.toggle('active', isAtl);
+      tabArchivePanel.classList.toggle('active', !isAtl);
+      if (!isAtl) renderArchives();
+    }
+
+    tabAtlBtn.addEventListener('click', () => switchTab('atl'));
+    tabArchiveBtn.addEventListener('click', () => switchTab('archive'));
+
+    function persistArchives() {
+      try {
+        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(archives));
+      } catch (err) {
+        // Ignore les erreurs de quota localStorage
+      }
+      archiveCountEl.textContent = String(archives.length);
+    }
+
+    function cloneSheetWithValues() {
+      const source = document.querySelector('#tabAtlPanel .atl-sheet');
+      const clone = source.cloneNode(true);
+      const srcInputs = source.querySelectorAll('input, textarea, select');
+      const dstInputs = clone.querySelectorAll('input, textarea, select');
+      srcInputs.forEach((src, idx) => {
+        const dst = dstInputs[idx];
+        if (!dst) return;
+        if (src.type === 'checkbox' || src.type === 'radio') {
+          dst.checked = src.checked;
+        } else if (src.tagName === 'TEXTAREA') {
+          dst.textContent = src.value;
+          dst.value = src.value;
+        } else {
+          dst.setAttribute('value', src.value);
+          dst.value = src.value;
+        }
+      });
+      return clone.outerHTML;
+    }
+
+    function getHeaderValue(labelText) {
+      const headerCells = document.querySelectorAll('#tabAtlPanel .atl-hd input');
+      for (const inp of headerCells) {
+        const parentText = (inp.parentElement && inp.parentElement.textContent) || '';
+        if (parentText.includes(labelText)) return inp.value.trim();
+      }
+      return '';
+    }
+
+    function setHeaderValue(labelText, value) {
+      const headerCells = document.querySelectorAll('#tabAtlPanel .atl-hd input');
+      for (const inp of headerCells) {
+        const parentText = (inp.parentElement && inp.parentElement.textContent) || '';
+        if (parentText.includes(labelText)) {
+          inp.value = value;
+          inp.setAttribute('value', value);
+          return;
+        }
+      }
+    }
+
+    // Modale de saisie de la date de l'ATL
+    const atlDateModal = document.getElementById('atlDateModal');
+    const atlDateInput = document.getElementById('atlDateInput');
+    const atlDatePicker = document.getElementById('atlDatePicker');
+
+    function openAtlDateModal() {
+      const current = atlDateInput ? atlDateInput.value.trim() : '';
+      const isoMatch = current.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (isoMatch) {
+        atlDatePicker.value = `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(current)) {
+        atlDatePicker.value = current;
+      } else {
+        atlDatePicker.value = new Date().toISOString().slice(0, 10);
+      }
+      atlDateModal.classList.add('open');
+      atlDatePicker.focus();
+    }
+
+    function closeAtlDateModal() {
+      atlDateModal.classList.remove('open');
+    }
+
+    document.getElementById('atlDateTrigger').addEventListener('click', openAtlDateModal);
+    document.getElementById('atlDateModalClose').addEventListener('click', closeAtlDateModal);
+    document.getElementById('cancelAtlDateBtn').addEventListener('click', closeAtlDateModal);
+    atlDateModal.addEventListener('click', (e) => {
+      if (e.target === atlDateModal) closeAtlDateModal();
+    });
+
+    document.getElementById('clearAtlDateBtn').addEventListener('click', () => {
+      if (atlDateInput) atlDateInput.value = '';
+      closeAtlDateModal();
+    });
+
+    document.getElementById('saveAtlDateBtn').addEventListener('click', () => {
+      if (atlDateInput) {
+        atlDateInput.value = atlDatePicker.value ? formatDateFr(atlDatePicker.value) : '';
+      }
+      closeAtlDateModal();
+    });
+
+    // Modale d'alerte : Fuel restant obligatoire
+    const fuelAlertModal = document.getElementById('fuelAlertModal');
+    function openFuelAlertModal() {
+      fuelAlertModal.classList.add('open');
+    }
+    function closeFuelAlertModal() {
+      fuelAlertModal.classList.remove('open');
+      const box = document.getElementById('remainingFuelBox');
+      if (box) box.focus();
+    }
+    document.getElementById('fuelAlertClose').addEventListener('click', closeFuelAlertModal);
+    document.getElementById('fuelAlertOkBtn').addEventListener('click', closeFuelAlertModal);
+    fuelAlertModal.addEventListener('click', (e) => {
+      if (e.target === fuelAlertModal) closeFuelAlertModal();
+    });
+
+    // Modale d'initialisation du premier ATL
+    const initAtlModal = document.getElementById('initAtlModal');
+    const initAtlPageNoInput = document.getElementById('initAtlPageNo');
+    const initPrevReportInput = document.getElementById('initPrevReport');
+    const initNbrLdgInput = document.getElementById('initNbrLdg');
+    const initFuelRemainingInput = document.getElementById('initFuelRemaining');
+    const INIT_DONE_KEY = 'atl_f_hnfc_initialized_v1';
+
+    function closeInitAtlModal() {
+      initAtlModal.classList.remove('open');
+    }
+    document.getElementById('initAtlClose').addEventListener('click', closeInitAtlModal);
+    document.getElementById('initAtlSkipBtn').addEventListener('click', closeInitAtlModal);
+    initAtlModal.addEventListener('click', (e) => {
+      if (e.target === initAtlModal) closeInitAtlModal();
+    });
+
+    document.getElementById('initAtlSaveBtn').addEventListener('click', () => {
+      const atlPageNo = initAtlPageNoInput.value.trim();
+      const prevVal = initPrevReportInput.value.trim().replace(',', '.');
+      const ldgVal = initNbrLdgInput.value.trim().replace(/\D/g, '');
+      const fuelVal = initFuelRemainingInput.value.trim().replace(',', '.');
+
+      if (atlPageNo) {
+        setHeaderValue('ATL page N°:', atlPageNo);
+      }
+
+      const prevLeftEl = document.getElementById('prevReportLeft');
+      const prevRightEl = document.getElementById('prevReportRight');
+      const firstFuelRem = document.querySelector('.fuel-remaining[data-row="0"]');
+      const remFuelBox = document.getElementById('remainingFuelBox');
+
+      if (prevLeftEl) prevLeftEl.value = prevVal;
+      if (prevRightEl) prevRightEl.value = ldgVal;
+      if (firstFuelRem) firstFuelRem.value = fuelVal;
+      if (remFuelBox) remFuelBox.value = fuelVal;
+
+      updateFuelTotal(0);
+      updateDailyTotals();
+
+      try {
+        localStorage.setItem(INIT_DONE_KEY, '1');
+      } catch (err) {
+        // Ignore les erreurs localStorage
+      }
+      closeInitAtlModal();
+      showToast('Valeurs de départ reportées sur le premier ATL');
+    });
+
+    function createNextAtl(carryFuel, carryNewTotalDec, carryNewTotalLdg, previousPageNo) {
+      const sheet = document.querySelector('#tabAtlPanel .atl-sheet');
+      const keepInputs = new Set(['prevReportLeft', 'prevReportRight']);
+
+      // Conserver A/C Type, SN, Tail et ATL book N°
+      const bookNo = getHeaderValue('ATL book N°');
+      const acValues = {};
+      sheet.querySelectorAll('input').forEach((inp) => {
+        if (inp.value === 'PC12/47E' || inp.value === '1277' || inp.value === 'F-HNFC') {
+          acValues[inp.value] = true;
+        }
+      });
+
+      // Réinitialiser les champs
+      sheet.querySelectorAll('input').forEach((inp) => {
+        if (inp.type === 'checkbox' || inp.type === 'radio') {
+          inp.checked = false;
+        } else if (!keepInputs.has(inp.id) && !acValues[inp.value]) {
+          inp.value = '';
+        }
+      });
+      sheet.querySelectorAll('textarea').forEach((ta) => {
+        ta.value = '';
+      });
+
+      // Réinitialiser les signatures et les compteurs
+      authState.date = '';
+      authState.time = '';
+      authState.sigDataUrl = '';
+      renderAuthCell();
+      for (let r = 0; r < 4; r++) {
+        picSignatures[r] = '';
+        renderPicCell(r);
+        meterReadings[r] = null;
+      }
+
+      // Restaurer ATL book N°
+      if (bookNo) setHeaderValue('ATL book N°', bookNo);
+
+      // Incrémenter ATL page N° de +1
+      const parsedPage = parseInt(String(previousPageNo).replace(/\D/g, ''), 10);
+      const nextPage = Number.isFinite(parsedPage) ? String(parsedPage + 1) : '2';
+      setHeaderValue('ATL page N°:', nextPage);
+
+      // Reporter Remaining Fuel dans la 1ère ligne Fuel Remaining (lbs)
+      const firstFuelRem = document.querySelector('.fuel-remaining[data-row="0"]');
+      if (firstFuelRem) firstFuelRem.value = carryFuel;
+
+      // Reporter les deux NEW TOTAL dans Previous report
+      const prevLeftEl = document.getElementById('prevReportLeft');
+      const prevRightEl = document.getElementById('prevReportRight');
+      if (prevLeftEl) prevLeftEl.value = carryNewTotalDec;
+      if (prevRightEl) prevRightEl.value = carryNewTotalLdg;
+
+      updateFuelTotal(0);
+      updateDailyTotals();
+    }
+
+    document.getElementById('saveArchiveBtn').addEventListener('click', () => {
+      const remFuelBox = document.getElementById('remainingFuelBox');
+      const remFuelVal = remFuelBox ? remFuelBox.value.trim() : '';
+
+      if (!remFuelVal) {
+        openFuelAlertModal();
+        return;
+      }
+
+      const pageNo = getHeaderValue('ATL page N°:') || '1';
+      const dateStr = getHeaderValue('Date:') || new Date().toLocaleDateString('fr-FR');
+      const dailyDec = document.getElementById('dailyTotalDecimal')?.value || '';
+      const dailyLdg = document.getElementById('dailyTotalLdg')?.value || '';
+      const newTotalDec = document.getElementById('newTotalDecimal')?.value || '';
+      const newTotalLdg = document.getElementById('newTotalLdg')?.value || '';
+
+      const record = {
+        id: `atl_${Date.now()}`,
+        savedAt: new Date().toLocaleString('fr-FR'),
+        pageNo,
+        dateStr,
+        dailyDec,
+        dailyLdg,
+        newTotalDec,
+        sheetHtml: cloneSheetWithValues()
+      };
+      archives.unshift(record);
+      persistArchives();
+
+      // Création automatique du nouvel ATL avec reports et incrément du numéro de page
+      createNextAtl(remFuelVal, newTotalDec, newTotalLdg, pageNo);
+      showToast(`ATL page ${pageNo} archivé — Nouvel ATL créé`);
+    });
+
+    function printArchivePdf(record) {
+      printArchiveRoot.innerHTML = record.sheetHtml;
+      document.body.classList.add('printing-archive');
+      const cleanup = () => {
+        document.body.classList.remove('printing-archive');
+        printArchiveRoot.innerHTML = '';
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => window.print(), 50);
+    }
+
+    // Modale d'exportation (Impression/PDF, Drive, E-mail)
+    const exportModal = document.getElementById('exportModal');
+    const exportModalInfo = document.getElementById('exportModalInfo');
+    let pendingExportRecord = null;
+
+    function openExportModal(record) {
+      pendingExportRecord = record;
+      exportModalInfo.textContent = `ATL F-HNFC — Page ${record.pageNo} (${record.dateStr}) : choisissez votre mode d'exportation.`;
+      exportModal.classList.add('open');
+    }
+
+    function closeExportModal() {
+      pendingExportRecord = null;
+      exportModal.classList.remove('open');
+    }
+
+    document.getElementById('exportModalClose').addEventListener('click', closeExportModal);
+    document.getElementById('cancelExportBtn').addEventListener('click', closeExportModal);
+    exportModal.addEventListener('click', (e) => {
+      if (e.target === exportModal) closeExportModal();
+    });
+
+    document.getElementById('exportPrintPdfBtn').addEventListener('click', () => {
+      if (!pendingExportRecord) return;
+      const rec = pendingExportRecord;
+      closeExportModal();
+      printArchivePdf(rec);
+    });
+
+    document.getElementById('exportDriveBtn').addEventListener('click', () => {
+      if (!pendingExportRecord) return;
+      const rec = pendingExportRecord;
+      const styles = document.querySelector('style').textContent;
+      const docHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>ATL F-HNFC Page ${escapeHtml(rec.pageNo)}</title><style>${styles}</style></head><body style="background:#fff;padding:0">${rec.sheetHtml}</body></html>`;
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ATL_F-HNFC_Page_${rec.pageNo}_${String(rec.dateStr).replace(/[^\d-]/g, '_')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener');
+      closeExportModal();
+      showToast('Fichier ATL téléchargé et Google Drive ouvert');
+    });
+
+    document.getElementById('exportMailBtn').addEventListener('click', () => {
+      if (!pendingExportRecord) return;
+      const rec = pendingExportRecord;
+      const subject = encodeURIComponent(`ATL F-HNFC - Page ${rec.pageNo} (${rec.dateStr})`);
+      const bodyLines = [
+        `Bonjour,`,
+        ``,
+        `Veuillez trouver ci-joint les informations de l'ATL F-HNFC :`,
+        `- Page N° : ${rec.pageNo}`,
+        `- Date : ${rec.dateStr}`,
+        rec.dailyDec ? `- Daily Total (Flight Time Decimal) : ${rec.dailyDec}` : '',
+        rec.dailyLdg ? `- Nbr LDG : ${rec.dailyLdg}` : '',
+        rec.newTotalDec ? `- New Total : ${rec.newTotalDec}` : '',
+        `- Archivé le : ${rec.savedAt}`,
+        ``,
+        `Cordialement.`
+      ].filter(Boolean).join('\n');
+      window.location.href = `mailto:?subject=${subject}&body=${encodeURIComponent(bodyLines)}`;
+      closeExportModal();
+      showToast('Messagerie ouverte avec le résumé de l\'ATL');
+    });
+
+    function openDeleteArchiveModal(id) {
+      pendingDeleteId = id;
+      const rec = archives.find((a) => a.id === id);
+      if (deleteArchiveText) {
+        deleteArchiveText.textContent = rec
+          ? `Voulez-vous vraiment supprimer l'ATL F-HNFC — Page ${rec.pageNo} (${rec.dateStr}) des archives ?`
+          : 'Voulez-vous vraiment supprimer cet ATL archivé ?';
+      }
+      if (deleteArchiveModal) deleteArchiveModal.classList.add('open');
+    }
+
+    function closeDeleteArchiveModal() {
+      pendingDeleteId = null;
+      if (deleteArchiveModal) deleteArchiveModal.classList.remove('open');
+    }
+
+    document.getElementById('deleteArchiveClose').addEventListener('click', closeDeleteArchiveModal);
+    document.getElementById('cancelDeleteArchiveBtn').addEventListener('click', closeDeleteArchiveModal);
+    if (deleteArchiveModal) {
+      deleteArchiveModal.addEventListener('click', (e) => {
+        if (e.target === deleteArchiveModal) closeDeleteArchiveModal();
+      });
+    }
+
+    document.getElementById('confirmDeleteArchiveBtn').addEventListener('click', () => {
+      if (!pendingDeleteId) return;
+      archives = archives.filter((a) => a.id !== pendingDeleteId);
+      persistArchives();
+      renderArchives();
+      closeDeleteArchiveModal();
+      showToast('ATL supprimé des archives');
+    });
+
+    function renderArchives() {
+      archiveCountEl.textContent = String(archives.length);
+      if (archives.length === 0) {
+        archiveListEl.innerHTML = '<div class="archive-empty">Aucun ATL archivé pour le moment. Cliquez sur <strong>Sauvegarder dans ARCHIVE</strong> depuis l\'onglet <strong>ATL</strong>.</div>';
+        return;
+      }
+      archiveListEl.innerHTML = '';
+      archives.forEach((rec) => {
+        const card = document.createElement('div');
+        card.className = 'archive-card';
+        card.innerHTML = `
+          <div class="archive-card-header">
+            <div class="archive-meta">
+              <strong>ATL F-HNFC — Page ${escapeHtml(rec.pageNo)}</strong>
+              &nbsp;|&nbsp; Date : ${escapeHtml(rec.dateStr)}
+              &nbsp;|&nbsp; Archivé le : ${escapeHtml(rec.savedAt)}
+              ${rec.dailyDec ? `&nbsp;|&nbsp; Daily Total : ${escapeHtml(rec.dailyDec)}` : ''}
+              ${rec.dailyLdg ? `&nbsp;|&nbsp; Nbr LDG : ${escapeHtml(rec.dailyLdg)}` : ''}
+            </div>
+            <div class="archive-card-actions">
+              <button type="button" class="btn btn-primary" data-pdf-id="${escapeHtml(rec.id)}">Exporter PDF</button>
+              <button type="button" class="btn btn-danger" data-del-id="${escapeHtml(rec.id)}">Supprimer</button>
+            </div>
+          </div>
+          <div class="archive-preview-frame">${rec.sheetHtml}</div>
+        `;
+        card.querySelector('[data-pdf-id]').addEventListener('click', () => openExportModal(rec));
+        card.querySelector('[data-del-id]').addEventListener('click', () => openDeleteArchiveModal(rec.id));
+        archiveListEl.appendChild(card);
+      });
+    }
+
+    persistArchives();
+
+    // --- Identification par code à 4 chiffres avant accès à l'ATL ---
+    const ACCESS_EMAIL = 'jc27nico12@cegetel.net';
+    const ACCESS_SESSION_KEY = 'atl_f_hnfc_access_granted_v1';
+    const accessModal = document.getElementById('accessModal');
+    const accessCodeInput = document.getElementById('accessCodeInput');
+    const accessCodeStatus = document.getElementById('accessCodeStatus');
+    const accessCodeError = document.getElementById('accessCodeError');
+    let generatedAccessCode = '';
+
+    function maybeOpenInitModal() {
+      try {
+        if (archives.length === 0 && !localStorage.getItem(INIT_DONE_KEY)) {
+          initAtlModal.classList.add('open');
+        }
+      } catch (err) {
+        if (archives.length === 0) initAtlModal.classList.add('open');
+      }
+    }
+
+    function generateAccessCode() {
+      generatedAccessCode = String(Math.floor(1000 + Math.random() * 9000));
+      accessCodeError.style.display = 'none';
+      return generatedAccessCode;
+    }
+
+    function sendAccessCodeByMail() {
+      const code = generateAccessCode();
+      const subject = encodeURIComponent('Code d\'accès ATL F-HNFC (4 chiffres)');
+      const body = encodeURIComponent(
+        `Bonjour,\n\nVoici le code à 4 chiffres généré pour valider la connexion et l'accès à l'ATL F-HNFC :\n\n${code}\n\nCordialement.`
+      );
+      window.location.href = `mailto:${ACCESS_EMAIL}?subject=${subject}&body=${body}`;
+      accessCodeStatus.style.display = 'block';
+      accessCodeStatus.innerHTML = `E-mail préparé pour <strong>${ACCESS_EMAIL}</strong>. (Mode démo sans serveur — code généré : <strong>${code}</strong>)`;
+      accessCodeInput.focus();
+    }
+
+    function verifyAccessCode() {
+      const entered = accessCodeInput.value.trim();
+      if (generatedAccessCode && entered === generatedAccessCode) {
+        accessCodeError.style.display = 'none';
+        try {
+          sessionStorage.setItem(ACCESS_SESSION_KEY, '1');
+        } catch (err) {
+          // Ignore les erreurs sessionStorage
+        }
+        accessModal.classList.remove('open');
+        showToast('Connexion validée — Accès autorisé');
+        maybeOpenInitModal();
+      } else {
+        accessCodeError.style.display = 'block';
+        accessCodeInput.select();
+      }
+    }
+
+    accessCodeInput.addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      accessCodeError.style.display = 'none';
+    });
+    accessCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyAccessCode();
+    });
+    document.getElementById('sendAccessCodeBtn').addEventListener('click', sendAccessCodeByMail);
+    document.getElementById('regenAccessCodeBtn').addEventListener('click', () => {
+      const code = generateAccessCode();
+      accessCodeStatus.style.display = 'block';
+      accessCodeStatus.innerHTML = `Nouveau code généré. Cliquez sur <strong>Envoyer le code</strong> pour l'envoyer à <strong>${ACCESS_EMAIL}</strong>. (Mode démo : <strong>${code}</strong>)`;
+      accessCodeInput.value = '';
+      accessCodeInput.focus();
+    });
+    document.getElementById('verifyAccessCodeBtn').addEventListener('click', verifyAccessCode);
+
+    // Vérifie si l'utilisateur est déjà authentifié pour cette session
+    let isAuthorized = false;
+    try {
+      isAuthorized = sessionStorage.getItem(ACCESS_SESSION_KEY) === '1';
+    } catch (err) {
+      isAuthorized = false;
+    }
+
+    if (isAuthorized) {
+      accessModal.classList.remove('open');
+      maybeOpenInitModal();
+    } else {
+      generateAccessCode();
+      accessModal.classList.add('open');
+    }
+  </script>
+</body>
+</html>
